@@ -77,7 +77,21 @@ class RaceFragment : Fragment() {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = attemptAdapter
         }
-        raceViewModel.myAttempts.observe(viewLifecycleOwner, attemptAdapter::submitList)
+        val previousButton = view.findViewById<Button>(R.id.previousAttemptsButton)
+        val nextButton = view.findViewById<Button>(R.id.nextAttemptsButton)
+        val pageText = view.findViewById<TextView>(R.id.attemptsPageText)
+        previousButton.setOnClickListener { raceViewModel.previousAttemptsPage() }
+        nextButton.setOnClickListener { raceViewModel.nextAttemptsPage() }
+        raceViewModel.attemptHistory.observe(viewLifecycleOwner) { state ->
+            attemptAdapter.submitList(state.attempts)
+            previousButton.isEnabled = !state.isLoading && state.pageNumber > 1
+            nextButton.isEnabled = !state.isLoading && state.hasNext
+            pageText.text = if (state.isLoading) {
+                getString(R.string.attempts_loading)
+            } else {
+                getString(R.string.attempts_page, state.pageNumber)
+            }
+        }
 
         raceViewModel.message.observe(viewLifecycleOwner) { message ->
             if (message != null) {

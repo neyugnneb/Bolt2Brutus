@@ -45,8 +45,8 @@ class TestLeaderboardData {
     private val testDb = FirebaseFirestore.getInstance(testApp)
 
     /**
-     * Replaces any earlier test data with fresh attempts for every fake runner, plus a few
-     * for the signed-in user, and returns the number of attempts written.
+     * Replaces earlier test data with fresh attempts for every fake runner and a
+     * 200-attempt history for the signed-in user. Returns the number of attempts written.
      */
     suspend fun add(me: User?): Int {
         val races = RaceRepository().getAll()
@@ -69,7 +69,8 @@ class TestLeaderboardData {
         if (me != null) {
             // Fixed IDs so remove() can find the signed-in user's test attempts without a marker field.
             val db = FirebaseFirestore.getInstance()
-            val attempts = races.take(MY_TEST_RACES).mapIndexed { index, race ->
+            val attempts = List(MY_TEST_ATTEMPTS) { index ->
+                val race = races[index % races.size]
                 db.collection(FirestoreCollections.RACE_ATTEMPTS).document(myAttemptId(me.uid, index)) to
                     attempt(me.uid, me.username, race, pace = 3.2, random)
             }
@@ -153,7 +154,7 @@ class TestLeaderboardData {
         const val APP_NAME = "test-leaderboard-data"
         const val PASSWORD = "test-runner-password"
         const val SEED = 5236
-        const val MY_TEST_RACES = 4
+        const val MY_TEST_ATTEMPTS = 200
         const val ROUTE_DETOUR = 1.3
         const val EARTH_RADIUS_M = 6_371_000.0
         const val DAY_MS = 24 * 60 * 60 * 1000L

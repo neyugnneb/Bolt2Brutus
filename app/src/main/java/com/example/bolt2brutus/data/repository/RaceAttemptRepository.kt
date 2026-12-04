@@ -6,10 +6,20 @@ import com.example.bolt2brutus.model.Race
 import com.example.bolt2brutus.model.RaceAttempt
 import com.example.bolt2brutus.model.User
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+
+data class RaceAttemptPage(
+    val attempts: List<RaceAttempt>,
+    val lastVisible: DocumentSnapshot?,
+    val hasNext: Boolean,
+)
 
 /** CRUD for raceAttempts/{attemptId}. The leaderboard is a query over completed attempts. */
 class RaceAttemptRepository(
@@ -51,6 +61,33 @@ class RaceAttemptRepository(
         attempts.whereEqualTo("userId", uid)
             .observeAll<RaceAttempt>()
             .map { list -> list.sortedByDescending { it.startTime } }
+
+    fun observePageForUser(
+        uid: String,
+        after: DocumentSnapshot? = null,
+        pageSize: Int = 10,
+    ): Flow<RaceAttemptPage> {
+        require(pageSize > 0)
+        val query = attempts.whereEqualTo("userId", uid)
+            .orderBy("startTime", Query.Direction.DESCENDING)
+            .let { if (after == null) it else it.startAfter(after) }
+            .limit(pageSize.toLong() + 1)
+
+        return callbackFlow {
+            val registration = query.addSnapshotListener { snapshot, error ->
+                if (error != null) close(error)
+                else if (snapshot != null) trySend(snapshot)
+            }
+            awaitClose { registration.remove() }
+        }.map { snapshot ->
+            val visible = snapshot.documents.take(pageSize)
+            RaceAttemptPage(
+                attempts = visible.mapNotNull { it.toObject(RaceAttempt::class.java) },
+                lastVisible = visible.lastOrNull(),
+                hasNext = snapshot.size() > pageSize,
+            )
+        }
+    }
 
     /**
      * Fastest completed attempts for a race.

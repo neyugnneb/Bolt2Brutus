@@ -8,6 +8,10 @@
     <string name="choose_race">Choose a race</string>
     <string name="start_race">Start race</string>
     <string name="my_attempts">My attempts</string>
+    <string name="previous_page">Previous</string>
+    <string name="next_page">Next</string>
+    <string name="attempts_page">Page %1$d</string>
+    <string name="attempts_loading">Loading…</string>
     <string name="in_progress">In progress</string>
     <string name="finish">Finish</string>
     <string name="delete">Delete</string>

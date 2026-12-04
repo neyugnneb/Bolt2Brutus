@@ -4,6 +4,14 @@
       "collectionGroup": "raceAttempts",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "startTime", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "raceAttempts",
+      "queryScope": "COLLECTION",
+      "fields": [
         { "fieldPath": "raceId", "order": "ASCENDING" },
         { "fieldPath": "completed", "order": "ASCENDING" },
         { "fieldPath": "elapsedTimeMs", "order": "ASCENDING" }
